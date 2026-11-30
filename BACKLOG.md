@@ -12,6 +12,62 @@ above, any currently unchecked items, and the most recent dated section(s). When
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 both archives.
 
+## Drift-audit: `revoke-guard` fact-check, due on schedule (2026-11-30)
+
+Git hygiene first: clone's `HEAD` was detached at `920ecb8` (yesterday's `subscription-guard`
+grounding-strengthening commit) while the local `main` ref was stale at `ef3a390`, five commits
+behind — the same recurring issue the last several rounds hit. `git fetch origin main` confirmed
+`origin/main` was already at `920ecb8`, nothing unpushed; fixed with `git checkout main && git
+merge --ff-only origin/main` (clean fast-forward, no conflict). `python tools/validate.py` passed
+(`OK: 57 skills valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no matches)
+and that `revoke-guard` (shipped 2026-11-16) was the next drift-audit due per the last several
+rounds' own follow-up notes — due ~2026-11-30, today, exactly on schedule.
+
+Delegated independent re-verification of `revoke-guard`'s three grounding claims to a subagent
+(kept the WebSearch output out of context), instructed to check primary sources (NVD/GHSA/vendor
+advisories) rather than secondary summaries. **All three held up — nothing in the skill text needs
+correction:**
+
+- **CVE-2026-92800** ("A Docs product" in the skill's deliberately-generic phrasing) —
+  REAL-AND-MATCHES. The product is Suite Numérique Docs (La Suite Numérique / DINUM's open-source
+  collaborative-docs app, Yjs/Hocuspocus-based). Confirmed via VulnCheck (the assigning authority),
+  Rapid7, and OpenCVE: affected <5.4.1, CWE-613, CVSS 7.6, and the mechanic matches verbatim —
+  revoking parent-document access doesn't close already-open WebSocket sessions, so a removed
+  collaborator keeps real-time read/write on sub-documents. `nvd.nist.gov` itself was unreachable
+  from this session's network, but three independent secondary trackers converge on identical
+  details.
+- **Open WebUI GHSA-45m8-cpm2-3v65 / CVE-2026-44553** — REAL-AND-MATCHES. Verified directly on
+  GitHub's own advisory page: the Yjs-based collaborative-notes Socket.IO handlers check a role
+  cached in `SESSION_POOL` instead of the database, and role changes/deletions don't iterate
+  `SESSION_POOL` to disconnect affected sessions — matches the skill's framing essentially
+  verbatim. Affected ≤0.8.12, fixed 0.9.0, CVSS 8.1 High.
+- **Outline CVE-2025-68663** (<1.1.0) — REAL-BUT-MINOR-SOURCING-NUANCE, not a factual drift. The
+  underlying advisory, GHSA-mx2c-3g2x-5m9m ("Suspended user authentication bypass via WebSocket
+  connections," fixed 1.1.0), confirms the exact mechanic including the skill's specific detail
+  that a suspended account could "in some cases even establish a new" connection, not just keep an
+  old one open. The one wrinkle: GitHub's own advisory page currently shows "No known CVE" and
+  doesn't cross-link CVE-2025-68663 itself — the pairing is attested only by convergent secondary
+  trackers (NVD, Debian, Tenable, Wiz, OSV), not the vendor advisory directly. The technical claim
+  the skill makes is unaffected either way, so no skill-text change is warranted; worth a quick
+  re-check next time GitHub's advisory page is revisited in case it adds the cross-link.
+
+No change needed to `skills/revoke-guard/SKILL.md`. `python tools/validate.py` →
+`OK: 57 skills valid and consistent with README.` (unchanged — this round touched no skill files,
+only `BACKLOG.md`).
+
+Follow-up for the next run: with `revoke-guard` checked off the due-dates list, the next drift-audit
+due is `subscription-guard` (2026-11-17) ~2026-12-01 — due tomorrow (it can skip re-verifying the
+GitLab HackerOne #3049150 citation added 2026-11-28, already confirmed against the primary source
+that day, and focus on the three CVE citations instead). After that: `recycle-guard` (2026-11-18)
+~2026-12-02, `mention-guard` (2026-11-20) ~2026-12-04, `payout-guard` (2026-11-21) ~2026-12-05,
+`disconnect-guard` (2026-11-22) ~2026-12-06, `lockscreen-guard` (2026-11-24) ~2026-12-08,
+`elevate-guard` (2026-11-25) ~2026-12-09, `digest-guard` (2026-11-26) ~2026-12-10, `email-guard`
+(2026-11-27) ~2026-12-11. No unchecked new-skill candidates remain — if no audit turns out to be
+due tomorrow, the next round should run a fresh novelty/research pass rather than force a pick or
+invent busywork.
+
 ## Research pass (2026-11-28): zero new-skill candidates survived — applied the one real finding to `subscription-guard` instead of discarding it (2026-11-28)
 
 Git hygiene first: clone's `HEAD` was detached at `0b9a79b` (yesterday's `email-guard` drift-audit commit) while the local `main` ref was stale 4 commits behind at `ef3a390` — the same recurring issue the last several rounds hit. `git fetch origin main` confirmed `origin/main` was already at `0b9a79b`, nothing unpushed; fixed with `git checkout main && git merge --ff-only origin/main` (clean fast-forward, no conflict). `python tools/validate.py` passed (`OK: 57 skills valid and consistent with README.`) before this round.

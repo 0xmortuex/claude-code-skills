@@ -12,6 +12,62 @@ above, any currently unchecked items, and the most recent dated section(s). When
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 both archives.
 
+## Drift-audit: `subscription-guard` fact-check, due on schedule (2026-12-01)
+
+Git hygiene check first: `git fetch origin main` confirmed local `main` already matched
+`origin/main` at `3847adc` (yesterday's `revoke-guard` drift-audit commit) with a clean working
+tree — no detached-HEAD/stale-ref issue this round, unlike the last several. `python
+tools/validate.py` passed (`OK: 57 skills valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches) and that `subscription-guard` (shipped 2026-11-17) was the next drift-audit due per
+yesterday's own follow-up note — due ~2026-12-01, today, exactly on schedule. Per that note,
+skipped re-verifying the GitLab HackerOne #3049150 citation added 2026-11-28 (already
+independently confirmed against the primary source that day) and spent the round's budget on the
+three CVE citations instead.
+
+Delegated independent re-verification to a subagent (kept the WebSearch/WebFetch output out of
+context), instructed to check primary sources (NVD/GHSA/vendor advisories) over secondary
+summaries. **All three held up — nothing in the skill text needs correction:**
+
+- **Strawberry GraphQL CVE-2026-35523** (GHSA-vpwc-v33q-mq89) — REAL-AND-MATCHES. Confirmed by
+  fetching the GitHub Security Advisory page directly: the legacy `graphql-ws` subprotocol handler
+  (Strawberry ≤0.312.2, fixed 0.312.3) doesn't require a `connection_init` handshake to complete
+  before processing subscription `start` messages, so a client can skip it and have the
+  subscription run with the `on_ws_connect` auth hook never invoked — the advisory's own wording
+  matches the skill's almost verbatim, including the hook name. `graphql-transport-ws` is
+  unaffected (it gates on `connection_acknowledged`). CVSS 7.5, CWE-306.
+- **Parse Server CVE-2026-32594** (GHSA-p2x3-8689-cwpg) — REAL-AND-MATCHES. Confirmed by fetching
+  the advisory page directly: "The GraphQL WebSocket endpoint for subscriptions does not pass
+  requests through the Express middleware chain," bypassing auth, forced-introspection limits, and
+  complexity limits. Fix was removing the feature entirely (the `createSubscriptions` method and
+  the `subscriptions-transport-ws` dependency both dropped), matching the skill's claim precisely.
+  Fixed in 8.6.40 / 9.6.0-alpha.14.
+- **Neo4j GraphQL CVE-2026-5423** (GHSA-fcpg-3fw5-vc65) — REAL-AND-MATCHES, with a sourcing
+  caveat worth recording: the GHSA page itself, NVD, OSV, Snyk, and neo4j.com were all
+  unreachable from this session's sandboxed network, so this rests on convergent secondary
+  aggregators (Mend.io, Rapid7, Feedly, INCIBE, Lutra Security) rather than a direct primary-page
+  read — a weaker evidentiary footing than the other two this round, worth a future round
+  retrying the primary GHSA page directly if network access improves. Those sources independently
+  agree: `@neo4j/graphql` <7.5.6 (and <5.12.14) fails to verify the authenticity of a
+  client-supplied, pre-decoded JWT passed via subscription `connectionParams`, letting an
+  unauthenticated client forge claims that are then trusted for subscription authorization — CWE-302,
+  CVSS 8.2 (v4.0), matching the skill's "JWT ... without verifying its signature" framing as a fair
+  paraphrase.
+
+No change needed to `skills/subscription-guard/SKILL.md`. `python tools/validate.py` →
+`OK: 57 skills valid and consistent with README.` (unchanged — this round touched no skill files,
+only `BACKLOG.md`).
+
+Follow-up for the next run: with `subscription-guard` checked off the due-dates list, the next
+drift-audit due is `recycle-guard` (2026-11-18) ~2026-12-02 — due tomorrow. After that:
+`mention-guard` (2026-11-20) ~2026-12-04, `payout-guard` (2026-11-21) ~2026-12-05,
+`disconnect-guard` (2026-11-22) ~2026-12-06, `lockscreen-guard` (2026-11-24) ~2026-12-08,
+`elevate-guard` (2026-11-25) ~2026-12-09, `digest-guard` (2026-11-26) ~2026-12-10, `email-guard`
+(2026-11-27) ~2026-12-11, `revoke-guard` (2026-11-16, re-audited 2026-11-30) ~2026-12-14. No
+unchecked new-skill candidates remain — if `recycle-guard`'s audit turns out too soon to run
+tomorrow, the next round should do a fresh novelty/research pass rather than invent busywork.
+
 ## Drift-audit: `revoke-guard` fact-check, due on schedule (2026-11-30)
 
 Git hygiene first: clone's `HEAD` was detached at `920ecb8` (yesterday's `subscription-guard`

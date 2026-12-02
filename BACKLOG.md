@@ -12,6 +12,76 @@ above, any currently unchecked items, and the most recent dated section(s). When
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 both archives.
 
+## Drift-audit: `recycle-guard` fact-check, due on schedule — found and fixed a real citation drift (2026-12-02)
+
+Git hygiene first: clone's `HEAD` was detached one commit ahead of the local `main` branch ref,
+at `78b9d58` (yesterday's `subscription-guard` drift-audit commit) — `git fetch origin main`
+confirmed `origin/main` was already at `78b9d58` too, so the commit had pushed fine; only the
+local `main` ref hadn't been fast-forwarded (the same recurring lag prior rounds hit). Fixed with
+`git checkout main && git merge --ff-only 78b9d58` (clean fast-forward, no conflict, nothing to
+push for that step alone). `python tools/validate.py` passed (`OK: 57 skills valid and consistent
+with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches) and that `recycle-guard` (shipped 2026-11-18) was the next drift-audit due per
+yesterday's own follow-up note — due ~2026-12-02, today, exactly on schedule.
+
+Delegated independent re-verification of `recycle-guard`'s single grounding citation (Lee &
+Narayanan's Princeton number-recycling study) to a subagent, kept its WebSearch/WebFetch output
+out of context, instructed to check primary sources rather than take the skill's existing wording
+on faith. **Unlike the last several rounds, this one found a real drift, not a clean bill of
+health** — then independently re-ran the two flagged points myself via WebSearch before writing
+anything, since a subagent's own correction deserves the same skepticism as the original claim:
+
+- The paper exists exactly as cited — Kevin Lee and Arvind Narayanan (Princeton CITP), eCrime
+  2021 (full title adds "...at Mobile Carriers in the United States," immaterial trim) — confirmed
+  via the Princeton CITP blog post, the authors' own study site (`recyclednumbers.cs.princeton.edu`),
+  and Krebs on Security's coverage.
+- **Drift #1 (sample-size framing):** the skill's "259 recycled numbers... 83% found vulnerable"
+  made it read as if all 259 were confirmed recycled. Actually 259 is the *sample* of numbers
+  available to new subscribers that were tested; 215 of those 259 (83%) were confirmed both
+  recycled *and* vulnerable — the 83% figure itself was right, but the premise it was computed
+  from wasn't stated. The "100 of 259 tied to breach credentials" figure was independently
+  confirmed accurate as originally worded, no change needed there.
+- **Drift #2 (misattributed mechanism):** the skill said "carrier-provided reverse number-lookup
+  tools" had no rate limit, implying the carriers themselves offered a previous-owner lookup
+  service. Independently confirmed via the Princeton CITP blog, Krebs on Security, and the
+  authors' own eCrime slides: the "no rate limit" finding is about T-Mobile's and Verizon's
+  *prepaid number-selection/number-change* interfaces (unlimited queries, letting an attacker
+  cycle through available numbers), a completely different mechanism from the PII reverse-lookup
+  step — which the paper ran through two named **third-party** people-search services,
+  **BeenVerified and Intelius**, not any carrier tool. The skill's wording had conflated two
+  distinct findings from the same paper into one sentence that attributed the wrong capability to
+  the wrong party.
+
+Rewrote `skills/recycle-guard/SKILL.md`'s grounding paragraph (the only text in the skill that
+touches this citation — checked via `grep -n "259\|BeenVerified\|Intelius\|rate limit"
+skills/recycle-guard/SKILL.md`) to state the 259/215 sample framing correctly and to correctly
+attribute the rate-limit finding to the carriers' own number-selection/change interfaces and the
+reverse-PII-lookup step to BeenVerified/Intelius specifically. The skill's actual audit
+methodology (Steps 1–3, Report, Boundaries) made no claim that depended on either inaccuracy, so
+only the grounding paragraph changed — the mechanic the skill audits (an app never re-verifying
+phone ownership after enrollment) is unaffected by the correction. `python tools/validate.py` →
+`OK: 57 skills valid and consistent with README.` (skill count unchanged — this was a citation
+correction, not a new or removed skill). Also checked `README.md` and `examples/README.md` for
+any duplicated figures from this citation (`grep -rn "recycle-guard"` outside the skill's own
+file) — both only link to the skill/example file, neither restates the numbers, so no other file
+needed changes.
+
+Follow-up for the next run: with `recycle-guard` checked off the due-dates list, the next
+drift-audit due is `mention-guard` (2026-11-20) ~2026-12-04 — 2 days out, too soon for tomorrow.
+After that: `payout-guard` (2026-11-21) ~2026-12-05, `disconnect-guard` (2026-11-22) ~2026-12-06,
+`lockscreen-guard` (2026-11-24) ~2026-12-08, `elevate-guard` (2026-11-25) ~2026-12-09,
+`digest-guard` (2026-11-26) ~2026-12-10, `email-guard` (2026-11-27) ~2026-12-11, `revoke-guard`
+(2026-11-16, re-audited 2026-11-30) ~2026-12-14, `subscription-guard` (2026-11-17, re-audited
+2026-12-01) ~2026-12-15. No unchecked new-skill candidates remain — if no audit turns out due
+tomorrow (2026-12-03), the next round should run a fresh novelty/research pass rather than force a
+pick or invent busywork. Worth noting for calibration: this round is a reminder that "nothing
+drifted" shouldn't be assumed by default just because the last several rounds found nothing — this
+citation had been sitting with a real, if subtle, misattribution since the skill shipped
+2026-11-18, caught only because this round's re-verification checked the specific mechanism, not
+just whether the cited paper exists and is in the right ballpark.
+
 ## Drift-audit: `subscription-guard` fact-check, due on schedule (2026-12-01)
 
 Git hygiene check first: `git fetch origin main` confirmed local `main` already matched

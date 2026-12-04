@@ -12,6 +12,79 @@ above, any currently unchecked items, and the most recent dated section(s). When
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 both archives.
 
+## Drift-audit: `mention-guard` fact-check, due on schedule — found and fixed a real citation drift (2026-12-04)
+
+Git hygiene first: clone's `HEAD` was detached 2 commits ahead of the local `main` branch ref —
+at `0dacd3a` (2026-12-02's `recycle-guard` fix) with `78b9d58` (2026-12-01's `subscription-guard`
+grounding commit) in between — while local `main` was stale at `3847adc`. `git log --oneline
+HEAD..origin/main` confirmed `origin/main` had nothing local `HEAD` lacked, so this was a clean
+fast-forward with nothing unpushed; fixed with `git checkout main && git merge --ff-only 0dacd3a
+&& git push origin main` (both prior days' commits had in fact already reached `origin/main`
+before this round — the push reported "Everything up-to-date" — so only the local `main` ref
+itself needed advancing). `python tools/validate.py` passed (`OK: 57 skills valid and consistent
+with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches) and that `mention-guard` (shipped 2026-11-20) was the next drift-audit due per
+2026-12-02's own follow-up note — due ~2026-12-04, today, exactly on schedule.
+
+Delegated independent re-verification of `mention-guard`'s four grounding citations (Confluence
+CVE-2017-9505, Flarum CVE-2023-22488, Mattermost CVE-2023-2792, Mattermost CVE-2026-1629 /
+MMSA-2026-00580) to a subagent, kept its WebSearch/WebFetch output out of context, instructed to
+check primary sources and the exact mechanism match, not just whether each CVE exists. **Three
+held up clean; the fourth had a real, if narrow, drift** — independently re-ran that one via my
+own WebSearch before editing anything, same practice as 2026-12-02's round:
+
+- **Confluence CVE-2017-9505** — REAL-AND-MATCHES. Atlassian's own tracker (CONFSERVER-52560): a
+  user who started watching a page while they had access kept receiving workbox notifications for
+  new comments after that access was revoked, because the notification path never re-checked.
+  `jira.atlassian.com` was unreachable from this sandbox; rests on a search snippet of the primary
+  ticket plus an independent Tenable mirror, not a direct page fetch.
+- **Flarum CVE-2023-22488** (GHSA-8gcg-vwmw-rxj4) — REAL-AND-MATCHES, verified directly on
+  GitHub's advisory page. The skill's quoted sentence is a **verbatim** quote from the advisory,
+  not a paraphrase. Affected <1.6.3, fixed 1.6.3, CWE-862.
+- **Mattermost CVE-2023-2792** — REAL-AND-MATCHES. NVD's own title for the CVE is literally
+  "Ephemeral messages return private channel contents in permalink previews" — a direct match for
+  the skill's framing. MMSA-2023-00161, affected 7.1.0–7.1.9, fixed 7.1.10/7.8.5/7.9.4/7.10.1+.
+- **Mattermost CVE-2026-1629 (MMSA-2026-00580)** — **REAL-BUT-DRIFTED.** CVE ID, product, and
+  affected range (10.11.0–10.11.10, fixed 11.4.0/10.11.11+) all check out via NVD/convergent
+  trackers. But the skill said the stale preview served "until the cache expired or was reset,"
+  implying a TTL — no source found describes any time-based expiry for this bug. The actual two
+  exit conditions, per the PT Security database (independently confirmed via my own WebSearch,
+  not just the subagent's): the cache being reset, **or the viewer logging in again**. There is no
+  TTL involved at all. This mattered beyond the one sentence: Step 3's audit question used this
+  citation to argue "the Mattermost advisory's fix was explicit cache invalidation, not a shorter
+  TTL" — an implementation-mechanism detail no fetched source actually supports (we only confirmed
+  fixed *versions*, not the fix's mechanism). `nvd.nist.gov` and `dbugs.ptsecurity.com` both failed
+  to resolve from this sandbox on both the subagent's and my own independent attempts, so this
+  rests on convergent WebSearch snippets of those pages, not a direct fetch.
+
+Fixed both spots in `skills/mention-guard/SKILL.md`: the grounding paragraph's "until the cache
+expired or was reset" → "until the cache was reset or the viewer logged in again" (line 10), and
+Step 3's parenthetical, which no longer attributes an unverified fix-mechanism detail to "the
+Mattermost advisory" and instead states the general audit logic on its own terms — invalidating
+the cache entry on access revocation closes the window outright, a shorter TTL only narrows it
+(line 35). Checked `examples/mention-guard.md` (`grep -n "CVE-2026-1629\|cache expired\|TTL"`) —
+it references the CVE only by shape ("a cached preview outliving the viewer's access"), doesn't
+restate the "expired or was reset" wording, so needed no change. Checked `README.md` and
+`examples/README.md` for duplicated figures — both only link to the skill/example file. `python
+tools/validate.py` → `OK: 57 skills valid and consistent with README.` (skill count unchanged —
+citation correction, not a new or removed skill).
+
+Follow-up for the next run: with `mention-guard` checked off the due-dates list, the next
+drift-audit due is `payout-guard` (2026-11-21) ~2026-12-05 — due tomorrow. After that:
+`disconnect-guard` (2026-11-22) ~2026-12-06, `lockscreen-guard` (2026-11-24) ~2026-12-08,
+`elevate-guard` (2026-11-25) ~2026-12-09, `digest-guard` (2026-11-26) ~2026-12-10, `email-guard`
+(2026-11-27) ~2026-12-11, `revoke-guard` (2026-11-16, re-audited 2026-11-30) ~2026-12-14,
+`subscription-guard` (2026-11-17, re-audited 2026-12-01) ~2026-12-15, `recycle-guard` (2026-11-18,
+re-audited 2026-12-02) ~2026-12-16. No unchecked new-skill candidates remain — if no audit turns
+out due tomorrow, the next round should run a fresh novelty/research pass rather than force a pick
+or invent busywork. Worth flagging for whoever picks up a future `mention-guard` re-audit: this
+round's Step 3 edit kept the TTL-vs-invalidation *teaching point* (still generally true of caches)
+but stopped grounding it in an unverified claim about this specific advisory's fix mechanism —
+don't re-attribute that mechanism detail back to the CVE without a primary source that actually
+states it.
+
 ## Drift-audit: `recycle-guard` fact-check, due on schedule — found and fixed a real citation drift (2026-12-02)
 
 Git hygiene first: clone's `HEAD` was detached one commit ahead of the local `main` branch ref,

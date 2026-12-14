@@ -39,9 +39,9 @@ new address before anything confirms it's reachable by anyone but whoever
 typed it. The only email sent goes to the NEW address ('welcome-to-your-
 new-email'); the old address — the one channel the real owner could still
 read if an attacker already controls the new one — gets nothing. This is
-the exact CVE-2018-19580 shape (GitLab, old address never notified) plus
-the Flowise shape (GHSA-x39m-3393-3qp4, unverified new address goes live
-immediately) at the same time.
+the exact CVE-2018-19580 shape (GitLab, old address never notified) — the
+same no-re-auth, no-old-address-notice gap Flowise's GHSA-x39m-3393-3qp4
+shipped too, just reached by a different vector.
 ```
 
 Step 3 checks session/log fallout:

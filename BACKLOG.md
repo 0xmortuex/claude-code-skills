@@ -13,6 +13,117 @@ rules above, any currently unchecked items, and the most recent dated section(s)
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 all three archives.
 
+## Research pass: shipped `widget-guard` — home-screen/lock-screen widget stale-session content and widget-ID confused-deputy access (2026-12-26)
+
+Git hygiene first: clone's `HEAD` was detached at `0c6eef7` (2026-12-25's `elevate-guard`
+drift-audit commit) while the local `main` branch ref was stale one commit behind at `c11d18d`.
+`git fetch origin main` confirmed `origin/main` was already at `0c6eef7`, nothing unpushed;
+fixed with `git checkout main && git merge --ff-only origin/main` (clean fast-forward, no
+conflict) — same recurring detached-HEAD pattern nearly every prior round has hit.
+`python tools/validate.py` passed (`OK: 59 skills valid and consistent with README.`) before
+this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches). Per the due-dates queue left by 2026-12-25's round, the next drift-audit due is
+`digest-guard` (re-audited 2026-12-13) ~2026-12-27 — due tomorrow, not today. Per process for
+this state (no audit due today, no open candidates), ran a fresh novelty/research pass instead
+of forcing a pick or inventing busywork.
+
+Delegated to a subagent, instructed to read `CONTRIBUTING.md`, this file, and all three archives
+in full first (~90+ prior daily rounds, ~160-200 already-decided topics) before trying
+candidates, to avoid re-treading ground. It tried five: **four rejected** — MCP server OAuth
+"confused deputy"/token passthrough (real and extremely well-grounded: FastMCP GHSA-c2jp-c369-7pvx,
+FastMCP GitHubProvider CVE-2026-27124, LiteLLM MCP gateway CVE-2026-59822 in CISA's KEV catalog
+as actively exploited, Anthropic's own MCP SDK flagged by Cato Networks CTRL and confirmed by
+Anthropic, the MCP spec's own security-best-practices doc naming "token passthrough" by name —
+but rejected on novelty: multiple prominent external skills name this exact mechanism verbatim,
+including Tessl's `mcp-server-audit`, OWASP's `secure-agent-playbook` "MCP Server Security
+Review" play, GitHub's `awesome-copilot` MCP-security-review entry, and a dedicated
+`mcp-security-auditor` skill — not a partial overlap, squarely covered elsewhere), service-mesh
+mTLS fail-open on cert-resolution failure (real per Istio's own CVE-2026-144418/CVE-2026-145240
+bulletin, but single-vendor grounding and an infra/YAML-config audit shape that fits this pack's
+"review the diff" style poorly — left open, not forced either way), static/reused IV in
+application-level AES-CBC/GCM calls (real per CVE-2023-48053/CVE-2026-50210, but already a named
+rule in every major SAST tool — CodeQL, Datadog's Kotlin rules, Fluid Attacks — a one-shot coding
+mistake tooling already catches, not this pack's "correct-once, breaks-over-time" drift shape),
+and QRLJacking/QR-login session hijacking (only OWASP wiki pages and security journalism, no
+CVE/advisory/named incident with a fix — insufficient grounding, the same bar that's sunk several
+prior candidates).
+
+**One survived, and I independently re-verified and corrected its grounding myself via
+`WebSearch`** rather than taking the subagent's report at face value — the mechanism: a
+home-screen/lock-screen widget (Android `AppWidgetProvider`/`RemoteViews`, iOS/iPadOS WidgetKit
+`TimelineProvider`) behaves like neither a screen inside the app (gated by the app's own auth
+checks) nor a fully OS-protected surface — it's rendered by the launcher from data the app only
+occasionally pushes into it, and on Android is addressed by a plain integer ID any other
+co-installed app can also learn and hand to the app's own exported components. Two independent
+failure modes recur: nothing forces a widget's rendered content to go stale when the
+authenticated state behind it does (no refresh call wired into the logout path), and the widget's
+own configuration/update entry point often trusts any caller-supplied widget ID with no check
+that the caller actually owns that specific instance.
+
+- **CVE-2026-44965** (Datadog's Android app, via HackerOne, fixed v545-5.9.2) — independently
+  re-verified via `WebSearch` across NVD, INCIBE-CERT, SentinelOne, OpenCVE, and TheHackerWire,
+  which converge on a materially more precise picture than the subagent's first pass reported:
+  six App Widget configuration activities (NVD's list: `IncidentWidgetActivity`,
+  `MonitorSavedViewWidgetActivity`, `OnCallShiftsWidgetActivity`, `OnCallPagesWidgetActivity`,
+  `SloWidgetActivity`, `DashboardWidgetActivity`) exported with no permission guard — **CWE-926**
+  (Improper Export of Android Application Components), not CWE-441 as the subagent first
+  guessed. A zero-permission co-installed app can brute-force `EXTRA_APPWIDGET_ID` (small,
+  sequential, OS-allocated integers) until one matches a widget on the victim's home screen.
+  Critically, I caught and corrected an overstatement in the subagent's draft: the calling app
+  **cannot** read the rendered session data programmatically through this bug alone — multiple
+  convergent sources state the exposure is a visual side-channel (screen recording or an
+  accessibility-service-abusing app), not a direct IPC data leak, contradicting one outlier
+  tracker's "authentication bypass" framing. The skill is written to reflect this precisely: a
+  confirmed confidentiality bug (adversary-forced disclosure onto screen), not an overstated
+  "steals your session token" claim.
+- **CVE-2025-32317** (Android 16, AOSP's own App Widget framework, September 2025 Android
+  Security Bulletin, CVSS 5.5, local info disclosure, no extra privileges or user interaction) —
+  independently re-verified via `WebSearch` (Tenable, Vulmon, OpenCVE, Shodan's CVE dashboard);
+  direct `WebFetch` to `source.android.com` and `www.cve.org` was blocked (`ENOTFOUND`), the same
+  network restriction nearly every prior round has hit, so this rests on convergent secondary
+  sourcing. Confirms the same confused-deputy shape (**CWE-441**) exists inside Android's own
+  platform code, separate from the Datadog app-level bug — proof that a current Android patch
+  level doesn't retire this bug class, only the platform's own instance of it.
+- **Apple's WidgetKit platform documentation** (corroborating, not a CVE): WidgetKit withholds
+  live content behind a placeholder "until a user unlocks their device," specifically because
+  widget content renders outside the app's access-controlled UI, and offers an opt-in stricter
+  Data Protection class for sensitive content — confirming there's no default "clear this
+  widget's data on logout" API, so an app that never explicitly reloads its widget timelines on
+  logout keeps showing stale content once unlocked.
+
+Checked novelty: `grep -rni "widget"` across this file and both archives returned zero prior
+research or rejection on this topic in ~90+ rounds, and `grep -rni "widget"` across every shipped
+`skills/*/SKILL.md` found nothing on point. Closest existing skills, and why this is distinct:
+`push-guard` audits device-*token* lifecycle (plumbing to a push service), not a rendered,
+continuously-visible OS surface with its own IPC-reachable configuration entry points;
+`lockscreen-guard` audits whether a one-shot delivered *notification* participates in the OS's
+lock-screen redaction mechanism, not a persistent surface the OS re-renders on its own schedule
+with no equivalent built-in redaction API. External novelty search (WebSearch for widget-security
+SKILL.md phrasings) found only generic widget-*building* skills (Tessl, Axiom, Flutter) and
+automated audit-listing pages rating those for unrelated issues — none names this logout/
+confused-deputy mechanism.
+
+Added `skills/widget-guard/SKILL.md` and `examples/widget-guard.md`; wired into `README.md`'s
+skills table, decision table, and Examples section (plus `examples/README.md`), and updated the
+skill-count prose (fifty-nine → sixty, "59-skill"/"60-skill" in both the intro line and the
+install-tip line). `python tools/validate.py` → `OK: 60 skills valid and consistent with
+README.` No `BACKLOG.md` entry needed for the four rejected candidates beyond this summary — none
+came close enough to be worth a longer standalone note.
+
+Follow-up for the next run: with no unchecked candidates remaining, `digest-guard` (re-audited
+2026-12-13) ~2026-12-27 is next on the drift-audit due-dates queue (due tomorrow). After that:
+`email-guard` (re-audited 2026-12-14) ~2026-12-28, `revoke-guard` (re-audited 2026-12-15)
+~2026-12-29, `subscription-guard` (re-audited 2026-12-16) ~2026-12-30, `recycle-guard`
+(re-audited 2026-12-17) ~2026-12-31, `mention-guard` (re-audited 2026-12-18) ~2027-01-01,
+`prefetch-guard` (shipped 2026-12-19) due for its first re-audit ~2027-01-02, `pool-guard`
+(shipped 2026-12-20) due for its first re-audit ~2027-01-03, `payout-guard` (re-audited
+2026-12-21) due ~2027-01-04, `disconnect-guard` (re-audited 2026-12-23) due ~2027-01-06,
+`lockscreen-guard` (re-audited 2026-12-24) due ~2027-01-07, `elevate-guard` (re-audited
+2026-12-25) due ~2027-01-08. `widget-guard` itself (shipped today) joins that rotation for its
+first re-audit once it's old enough, roughly two weeks out.
+
 ## Drift-audit: `elevate-guard` fact-check, due on schedule — nothing drifted (2026-12-25)
 
 Git status/log showed local `main` already matching `origin/main` at `c11d18d` (2026-12-24's `lockscreen-guard` drift-fix commit) with a clean working tree — no detached-HEAD/stale-ref issue this round. `python tools/validate.py` passed (`OK: 59 skills valid and consistent with README.`) before this round.

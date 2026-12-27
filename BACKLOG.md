@@ -13,6 +13,61 @@ rules above, any currently unchecked items, and the most recent dated section(s)
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 all three archives.
 
+## Drift-audit: `digest-guard` fact-check, due on schedule — nothing drifted (2026-12-27)
+
+Git hygiene first: clone's `HEAD` was detached at `d7b4dc2` (2026-12-26's `widget-guard` commit)
+while the local `main` branch ref was stale two commits behind at `c11d18d`. `git fetch origin
+main` confirmed `origin/main` was already at `d7b4dc2`, nothing unpushed; fixed with `git
+checkout main && git merge --ff-only origin/main` (clean fast-forward, no conflict) — same
+recurring detached-HEAD pattern nearly every prior round has hit. `python tools/validate.py`
+passed (`OK: 60 skills valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches). Per the due-dates queue left by 2026-12-26's round, `digest-guard` (re-audited
+2026-12-13) was due ~2026-12-27 and flagged as next — picked it today, exactly on schedule.
+
+Delegated independent re-verification of `digest-guard`'s three grounding citations (Metabase
+CVE-2023-23629, Metabase CVE-2023-23628, and the Splunk documentation claim that scheduled
+reports/alerts run only as their owner with permission changes applying only to future runs) to
+a subagent, instructed to check primary/vendor sources over secondary summaries and verify exact
+mechanism and wording, not just that each citation exists (kept its WebSearch/WebFetch output out
+of context). **All three held up clean — nothing drifted:**
+
+- **CVE-2023-23629** — REAL-AND-MATCHES. Confirmed via NVD, Tenable, GitHub GHSA, and the
+  Debian tracker. Mechanism matches exactly: a sandboxed (restricted) user can add themselves to
+  a dashboard subscription created by a user with broader access and receive that creator's
+  unfiltered data by email. Fixed in Metabase 0.43.7.1/0.44.6.1/0.45.2.1 (and the 1.4x.x
+  equivalents).
+- **CVE-2023-23628** — REAL-AND-MATCHES. Confirmed as a distinct companion advisory
+  (GHSA-492f-qxr3-9rrv), same fix versions. Mechanism matches exactly: a sandboxed user viewing a
+  dashboard subscription's settings can see the full recipient list another user built —
+  precisely the "see who else was already subscribed" framing in the skill.
+- **Splunk scheduled-report/alert ownership documentation** — REAL-AND-MATCHES. Direct
+  `WebFetch` to `docs.splunk.com`/`help.splunk.com` was blocked (DNS/network-allowlist
+  restriction), so this rests on convergent `WebSearch` snippets of the actual "Set report
+  permissions"/alert-permissions pages across many Splunk versions (7.2.3 through 10.6) rather
+  than a direct primary-source fetch — consistent across versions and query angles, giving
+  reasonably high confidence. All three sub-claims hold: scheduled reports/alerts "can only run
+  as Owner"/"with the permissions of their owner"; changing a schedule's permissions applies only
+  to *future* generated jobs; and already-queued jobs keep their old grant until someone manually
+  changes them through the job/Activity manager. The skill paraphrases rather than quotes
+  verbatim, and the paraphrase is faithful.
+
+No change needed to `skills/digest-guard/SKILL.md`. `python tools/validate.py` → `OK: 60 skills
+valid and consistent with README.` (unchanged — this round touched no skill files, only
+`BACKLOG.md`).
+
+Follow-up for the next run: with `digest-guard` checked off the due-dates list, `email-guard`
+(re-audited 2026-12-14) ~2026-12-28 is next. After that: `revoke-guard` (re-audited 2026-12-15)
+~2026-12-29, `subscription-guard` (re-audited 2026-12-16) ~2026-12-30, `recycle-guard`
+(re-audited 2026-12-17) ~2026-12-31, `mention-guard` (re-audited 2026-12-18) ~2027-01-01,
+`prefetch-guard` (shipped 2026-12-19) due for its first re-audit ~2027-01-02, `pool-guard`
+(shipped 2026-12-20) due for its first re-audit ~2027-01-03, `payout-guard` (re-audited
+2026-12-21) due ~2027-01-04, `disconnect-guard` (re-audited 2026-12-23) due ~2027-01-06,
+`lockscreen-guard` (re-audited 2026-12-24) due ~2027-01-07, `elevate-guard` (re-audited
+2026-12-25) due ~2027-01-08, `widget-guard` (shipped 2026-12-26) due for its first re-audit
+~2027-01-09. No unchecked new-skill candidates remain.
+
 ## Research pass: shipped `widget-guard` — home-screen/lock-screen widget stale-session content and widget-ID confused-deputy access (2026-12-26)
 
 Git hygiene first: clone's `HEAD` was detached at `0c6eef7` (2026-12-25's `elevate-guard`

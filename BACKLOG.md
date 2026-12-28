@@ -13,6 +13,57 @@ rules above, any currently unchecked items, and the most recent dated section(s)
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 all three archives.
 
+## Drift-audit: `email-guard` fact-check, due on schedule — nothing drifted (2026-12-28)
+
+Git hygiene first: `git status`/`git log` showed local `main` already matching `origin/main` at
+`81be7c5` (2026-12-27's `digest-guard` drift-audit commit) with a clean working tree — no
+detached-HEAD/stale-ref issue this round. `python tools/validate.py` passed (`OK: 60 skills
+valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches). Per the due-dates queue left by 2026-12-27's round, `email-guard` (re-audited
+2026-12-14) was due ~2026-12-28 and flagged as next — picked it today, exactly on schedule.
+
+Delegated independent re-verification of `email-guard`'s two grounding citations (GitLab
+CVE-2018-19580 / gitlab-org/gitlab-ce#39809, and Flowise GHSA-x39m-3393-3qp4) to a subagent,
+instructed to check primary/vendor sources over secondary summaries and verify exact
+CVE/GHSA numbers, CWE classification, mechanism, and fix versions, not just that each citation
+exists (kept its WebSearch/WebFetch output out of context). **Both held up clean — nothing
+drifted:**
+
+- **CVE-2018-19580 / gitlab-org/gitlab-ce#39809** — REAL-AND-MATCHES. Direct fetches to
+  `nvd.nist.gov` and `about.gitlab.com` were blocked (DNS/network-allowlist restriction), so the
+  CVE number and fix versions rest on five convergent secondary trackers (Ubuntu, Debian
+  security-tracker, CERT.hr, GCVE/CIRCL, Launchpad), all agreeing on fix versions
+  11.5.1/11.4.8/11.3.11. Critically, the subagent *directly fetched the GitLab issue tracker
+  itself* (`#39809`, titled "Provide email notification when a user changes their email
+  address") for the one detail most likely to drift — the mechanism — and confirmed the reporter
+  explicitly wanted notification sent to the **old** address specifically so an account owner
+  could detect compromise, exactly the gap the skill names (not "no notification to the new
+  address," a different and wrong claim it could have drifted into).
+- **GHSA-x39m-3393-3qp4 (Flowise)** — REAL-AND-MATCHES, directly fetched from
+  `github.com/advisories`. Title: "Flowise doesn't Prevent Bypass of Password Confirmation
+  through Unverified Email Change" — a logged-in user can change the account email with no
+  authentication step and no notification to the old address, matching the skill's claim nearly
+  verbatim. CWE-306 and CWE-620 both confirmed exactly as cited. Patched in `flowise-ui` 3.0.10,
+  exactly as cited. No CVE is assigned to this advisory, and the skill correctly cites only the
+  GHSA, not a CVE.
+
+No change needed to `skills/email-guard/SKILL.md`. `python tools/validate.py` → `OK: 60 skills
+valid and consistent with README.` (unchanged — this round touched no skill files, only
+`BACKLOG.md`).
+
+Follow-up for the next run: with `email-guard` checked off the due-dates list, `revoke-guard`
+(re-audited 2026-12-15) ~2026-12-29 is next. After that: `subscription-guard` (re-audited
+2026-12-16) ~2026-12-30, `recycle-guard` (re-audited 2026-12-17) ~2026-12-31, `mention-guard`
+(re-audited 2026-12-18) ~2027-01-01, `prefetch-guard` (shipped 2026-12-19) due for its first
+re-audit ~2027-01-02, `pool-guard` (shipped 2026-12-20) due for its first re-audit ~2027-01-03,
+`payout-guard` (re-audited 2026-12-21) due ~2027-01-04, `disconnect-guard` (re-audited
+2026-12-23) due ~2027-01-06, `lockscreen-guard` (re-audited 2026-12-24) due ~2027-01-07,
+`elevate-guard` (re-audited 2026-12-25) due ~2027-01-08, `widget-guard` (shipped 2026-12-26) due
+for its first re-audit ~2027-01-09, `digest-guard` (re-audited 2026-12-27) due for its next
+re-audit ~2027-01-10. No unchecked new-skill candidates remain.
+
 ## Drift-audit: `digest-guard` fact-check, due on schedule — nothing drifted (2026-12-27)
 
 Git hygiene first: clone's `HEAD` was detached at `d7b4dc2` (2026-12-26's `widget-guard` commit)

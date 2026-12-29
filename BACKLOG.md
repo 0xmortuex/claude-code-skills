@@ -13,6 +13,77 @@ rules above, any currently unchecked items, and the most recent dated section(s)
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 all three archives.
 
+## Drift-audit: `revoke-guard` fact-check, due on schedule — found and fixed a CWE-attribution drift (2026-12-29)
+
+Git hygiene first: `git status`/`git log --oneline -10` showed local `main` already matching
+`origin/main` at `dd95db5` (2026-12-28's `email-guard` drift-audit commit) with a clean working
+tree — no detached-HEAD/stale-ref issue this round. `python tools/validate.py` passed
+(`OK: 60 skills valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches). Per the due-dates queue left by 2026-12-28's round, `revoke-guard` (re-audited
+2026-12-15) was due ~2026-12-29 and flagged as next — picked it today, exactly on schedule.
+
+Delegated independent re-verification of `revoke-guard`'s three grounding citations (Suite
+Numérique Docs CVE-2026-92800, Open WebUI GHSA-45m8-cpm2-3v65 / CVE-2026-44553, Outline
+CVE-2025-68663 / GHSA-mx2c-3g2x-5m9m) to a subagent, instructed to check primary sources over
+secondary summaries and verify exact CWE/mechanism wording, not just that each citation exists
+(kept its WebSearch/WebFetch output out of context). It reached the primary GitHub Security
+Advisory pages directly for the Open WebUI and Outline citations, and fell back to convergent
+secondary trackers (VulnCheck, Rapid7, SentinelOne, OpenCVE) for the Suite Numérique Docs one
+since `nvd.nist.gov`/`vulncheck.com` were DNS-blocked in its sandbox. It flagged the skill's
+opening-sentence CWE claim as suspect and flagged the Outline "or in some cases even establish a
+new one" clause as unverified from primary source. **Independently re-ran both flagged points
+myself via `WebSearch`/`WebFetch` before editing anything** — `WebFetch` on
+`github.com/advisories/GHSA-mx2c-3g2x-5m9m` and `securitylab.github.com` both failed from this
+sandbox too (one 404, one DNS-blocked), so my own re-check also rests on convergent secondary
+sourcing for Outline, not a direct primary-page read:
+
+- **CVE-2026-92800** (Suite Numérique Docs, <5.4.1, CVSS 7.6) — REAL-AND-MATCHES. Independently
+  confirmed via `WebSearch` (OpenCVE, SentinelOne converging): **CWE-613** (Insufficient Session
+  Expiration), affected <5.4.1, mechanism matches the skill's framing — revoking parent-document
+  access doesn't close already-open sub-document WebSocket sessions. No GHSA ID found for this
+  CVE in either pass, consistent with VulnCheck being the listed CNA.
+- **Open WebUI GHSA-45m8-cpm2-3v65 / CVE-2026-44553** — REAL-AND-MATCHES on mechanism, the
+  subagent's direct fetch of GitHub's own advisory page confirms the `SESSION_POOL` cached-role
+  detail almost verbatim. **GitHub's advisory assigns no CWE** ("No CWEs") — the skill's body
+  text doesn't claim one for this citation specifically, only its opening sentence did (see
+  below).
+- **Outline CVE-2025-68663 / GHSA-mx2c-3g2x-5m9m** (<1.1.0) — REAL-AND-MATCHES, with one
+  correction. The subagent's direct fetch of GitHub's advisory page found **CWE-287** (Improper
+  Authentication), not the session-expiration framing the skill's opening sentence implied applies
+  to all three citations. On the flagged "or in some cases even establish a new one" clause: my
+  own independent `WebSearch` found it corroborated, not overstated — Tenable's description reads
+  "allowing suspended users to maintain or **establish** real-time WebSocket connections," and a
+  second independent search converged on "could keep or open real-time WebSocket connections" —
+  so that clause needed no change.
+
+**The real drift:** the skill's opening sentence claimed all three vulnerabilities shared "the
+same root cause (CWE-613, insufficient session expiration)." That's only true of the Suite
+Numérique Docs citation — Open WebUI's advisory assigns no CWE at all, and Outline's is CWE-287
+(Improper Authentication), a related but distinct classification. Fixed
+`skills/revoke-guard/SKILL.md` line 10: reworded the opening clause to "the same underlying gap
+... even though each vendor classified it differently," and added each citation's own correct CWE
+(or "no CWE assigned") inline at first mention, closing with "three different CWE labels, the
+same gap" instead of implying one shared CWE. Checked for other places this claim is repeated
+(`grep -rn "CWE-613\|CWE-287" skills/revoke-guard/SKILL.md examples/revoke-guard.md README.md
+examples/README.md`) — only the one sentence in `SKILL.md` touches it. The skill's actual audit
+Steps, Report, and Boundaries needed no change — only the grounding paragraph's CWE attribution
+was wrong. `python tools/validate.py` → `OK: 60 skills valid and consistent with README.`
+(unchanged — this round touched no other skill files.)
+
+Follow-up for the next run: with `revoke-guard` checked off the due-dates list,
+`subscription-guard` (re-audited 2026-12-16) ~2026-12-30 is next. After that: `recycle-guard`
+(re-audited 2026-12-17) ~2026-12-31, `mention-guard` (re-audited 2026-12-18) ~2027-01-01,
+`prefetch-guard` (shipped 2026-12-19) due for its first re-audit ~2027-01-02, `pool-guard`
+(shipped 2026-12-20) due for its first re-audit ~2027-01-03, `payout-guard` (re-audited
+2026-12-21) due ~2027-01-04, `disconnect-guard` (re-audited 2026-12-23) due ~2027-01-06,
+`lockscreen-guard` (re-audited 2026-12-24) due ~2027-01-07, `elevate-guard` (re-audited
+2026-12-25) due ~2027-01-08, `widget-guard` (shipped 2026-12-26) due for its first re-audit
+~2027-01-09, `digest-guard` (re-audited 2026-12-27) due for its next re-audit ~2027-01-10,
+`email-guard` (re-audited 2026-12-28) due for its next re-audit ~2027-01-11. No unchecked
+new-skill candidates remain.
+
 ## Drift-audit: `email-guard` fact-check, due on schedule — nothing drifted (2026-12-28)
 
 Git hygiene first: `git status`/`git log` showed local `main` already matching `origin/main` at

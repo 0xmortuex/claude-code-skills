@@ -13,6 +13,79 @@ rules above, any currently unchecked items, and the most recent dated section(s)
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 all three archives.
 
+## Drift-audit: `subscription-guard` fact-check, due on schedule — found and fixed a mechanism-precision drift (2026-12-30)
+
+Git hygiene first: clone's `HEAD` was detached at `b1b1015` (2026-12-29's `revoke-guard` drift-audit
+commit) while the local `main` branch ref was stale at `dd95db5`, one commit behind. `git fetch
+origin main` confirmed `origin/main` was already at `b1b1015`, nothing unpushed; fixed with `git
+checkout main && git merge --ff-only origin/main` (clean fast-forward, no conflict) — same
+recurring detached-HEAD pattern nearly every prior round has hit. `python tools/validate.py`
+passed (`OK: 60 skills valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches). Per the due-dates queue left by 2026-12-29's round, `subscription-guard` (re-audited
+2026-12-16) was due ~2026-12-30 and flagged as next — picked it today, exactly on schedule.
+
+Delegated independent re-verification of `subscription-guard`'s four grounding citations
+(Strawberry GraphQL CVE-2026-35523 / GHSA-vpwc-v33q-mq89, Parse Server CVE-2026-32594, Neo4j
+GraphQL library CVE-2026-5423 / GHSA-fcpg-3fw5-vc65, and GitLab HackerOne report #3049150) to a
+subagent, instructed to check primary/vendor sources over secondary summaries and verify exact
+CVE/GHSA number, CWE classification, mechanism, and fix version for each (kept its
+WebSearch/WebFetch output out of context). Three held up clean; one needed tightening:
+
+- **Strawberry GraphQL CVE-2026-35523 / GHSA-vpwc-v33q-mq89** — REAL-AND-MATCHES, directly
+  fetched from `github.com/advisories`. Confirms the legacy `graphql-ws` handler doesn't verify a
+  completed `connection_init` handshake before processing `start` messages, letting a client skip
+  the `on_ws_connect` auth hook entirely, while `graphql-transport-ws` is unaffected — matching the
+  skill's wording almost verbatim. CWE-306 assigned (not claimed by the skill, no conflict). Fix:
+  0.312.3, as cited.
+- **Parse Server CVE-2026-32594** — REAL-AND-MATCHES, directly fetched the backing GHSA
+  (`GHSA-p2x3-8689-cwpg`). Confirms the subscription WebSocket endpoint bypassed the Express
+  middleware chain (auth, introspection limits, complexity limits) and that the maintainers
+  removed the unfinished feature rather than patch it — exactly as cited, including the
+  "removed rather than patched" framing.
+- **GitLab HackerOne #3049150 / CWE-201** — REAL-AND-MATCHES on everything checkable from primary
+  sources: GitLab's own issue tracker (`gitlab-org/gitlab#526360`, fetched directly) confirms the
+  mechanism (blocked users' `access_api` revocation is enforced only in the GraphQL HTTP
+  controller, never in the ActionCable/WebSocket subscription path) and names the exact
+  subscriptions cited (`issuableAssigneesUpdated`, `mergeRequestReviewersUpdated`,
+  `ciPipelineStatusUpdated`). NVD/MITRE confirm CWE-201 and fix versions 18.3.6/18.4.4/18.5.2
+  exactly. `hackerone.com/reports/3049150` itself was DNS-blocked in the subagent's sandbox, so the
+  2025-11-14 closure date rests on plausibility (18.5.2 shipped 2025-11-12) rather than a direct
+  read — the only unverifiable detail, and not one the skill leans on for its security claim.
+- **Neo4j GraphQL library CVE-2026-5423 / GHSA-fcpg-3fw5-vc65** — REAL-BUT-MISMATCH on mechanism
+  precision. `neo4j.com`'s own advisory was DNS-blocked in both the subagent's sandbox and my own
+  independent re-check (`WebFetch` on `neo4j.com/security/CVE-2026-5423/` failed with
+  `ENOTFOUND`), so this rests on convergent secondary sources (NVD, OSV, Rapid7, Feedly, INCIBE,
+  OpenCVE) rather than a direct primary-page read — but they agree closely. The skill's prior
+  wording, "a JWT passed through `connectionParams`... without verifying its signature," implies
+  an encoded, signed token whose signature check was merely skipped. The actual mechanism is more
+  specific: the library accepts a client-supplied, **already pre-decoded** JWT claims object
+  (`sub`, `roles`, etc.) via `connectionParams` and trusts those claims without ever validating
+  they came from a real signed token — CWE-302 (Authentication Bypass by Assumed-Immutable Data),
+  not a skipped-signature-check bug in the way the old wording suggested. Fixed
+  `skills/subscription-guard/SKILL.md` line 10: reworded the Neo4j sentence to describe a
+  "client-supplied, already-decoded JWT claims object" trusted "without validating that they
+  actually came from a signed, verified token," added the CWE-302 citation inline (the other three
+  citations already carry their CWE/none-assigned status; this one didn't), and updated the
+  closing "four different root causes" list from "no signature check" to "no check that claims
+  were ever authenticated" so it matches the corrected mechanism. The skill's Steps, Report, and
+  Boundaries needed no change — only the one grounding sentence's mechanism description was
+  imprecise. `python tools/validate.py` → `OK: 60 skills valid and consistent with README.`
+  (unchanged count — this round touched no other skill files).
+
+Follow-up for the next run: with `subscription-guard` checked off the due-dates list,
+`recycle-guard` (re-audited 2026-12-17) ~2026-12-31 is next. After that: `mention-guard`
+(re-audited 2026-12-18) ~2027-01-01, `prefetch-guard` (shipped 2026-12-19) due for its first
+re-audit ~2027-01-02, `pool-guard` (shipped 2026-12-20) due for its first re-audit ~2027-01-03,
+`payout-guard` (re-audited 2026-12-21) due ~2027-01-04, `disconnect-guard` (re-audited
+2026-12-23) due ~2027-01-06, `lockscreen-guard` (re-audited 2026-12-24) due ~2027-01-07,
+`elevate-guard` (re-audited 2026-12-25) due ~2027-01-08, `widget-guard` (shipped 2026-12-26) due
+for its first re-audit ~2027-01-09, `digest-guard` (re-audited 2026-12-27) due for its next
+re-audit ~2027-01-10, `email-guard` (re-audited 2026-12-28) due for its next re-audit
+~2027-01-11, `revoke-guard` (re-audited 2026-12-29) due for its next re-audit ~2027-01-12. No
+unchecked new-skill candidates remain.
+
 ## Drift-audit: `revoke-guard` fact-check, due on schedule — found and fixed a CWE-attribution drift (2026-12-29)
 
 Git hygiene first: `git status`/`git log --oneline -10` showed local `main` already matching

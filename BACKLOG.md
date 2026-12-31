@@ -13,6 +13,62 @@ rules above, any currently unchecked items, and the most recent dated section(s)
 whether a candidate was already researched and rejected/shipped, `grep` across this file and
 all three archives.
 
+## Drift-audit: `recycle-guard` fact-check, due on schedule — found and fixed an overstated rate-limit claim (2026-12-31)
+
+Git hygiene first: clone's `HEAD` was detached at `0b17b0b` (2026-12-30's `subscription-guard`
+drift-audit commit) while the local `main` branch ref was stale at `dd95db5`, two commits behind.
+`git fetch origin main` confirmed `origin/main` was already at `0b17b0b`, nothing unpushed; fixed
+with `git checkout main && git merge --ff-only origin/main` (clean fast-forward, no conflict) —
+same recurring detached-HEAD pattern nearly every prior round has hit. `python tools/validate.py`
+passed (`OK: 60 skills valid and consistent with README.`) before this round.
+
+Confirmed zero unchecked items anywhere in this file (`grep -n '^- \[ \]' BACKLOG.md` → no
+matches). Per the due-dates queue left by 2026-12-30's round, `recycle-guard` (re-audited
+2026-12-17) was due ~2026-12-31 and flagged as next — picked it today, exactly on schedule.
+
+Delegated independent re-verification of `recycle-guard`'s single grounding citation (Lee &
+Narayanan, "Security and Privacy Risks of Number Recycling at Mobile Carriers in the United
+States," 2021 APWG eCrime, IEEE) to a subagent, instructed to check primary sources over
+secondary summaries and verify every checkable numeric/methodology claim, not just that the
+paper exists (kept its WebSearch/WebFetch output out of context). All direct fetches to the
+primary source (`recyclednumbers.cs.princeton.edu`, `blog.citp.princeton.edu`, `docs.apwg.org`)
+were DNS/network-blocked in the subagent's sandbox, so this rests on five-plus convergent
+secondary sources (Princeton CITP blog via search snippets, Krebs on Security, Gizmodo, The
+Hacker News, techxplore, APWG/IEEE proceedings metadata) rather than a direct PDF read — flagged
+as the limiting factor on confidence, same caveat prior rounds have hit with blocked hosts.
+
+- Paper's existence, authors, venue, publisher, sample size (259 numbers, T-Mobile and Verizon),
+  and all three headline figures (215/259 confirmed recycled and vulnerable, 171/259 tied to
+  existing accounts at popular websites, 100/259 tied to breach-dump credentials) —
+  REAL-AND-MATCHES across every source checked, no drift.
+- **The real drift:** the skill's closing sentence claimed the paper "found no rate limit on the
+  carriers' own prepaid number-selection **and number-change** interfaces." Secondary sourcing
+  (including the authors' own eCrime slides) shows that's only true of *browsing/selecting* which
+  numbers are available — Verizon Prepaid's interface for actually *changing* to a new number
+  caps that action at three per day. The skill had conflated "no limit on seeing what's
+  available" with "no limit on taking one," which overstates the ease of the attack it's citing
+  as grounding. Fixed `skills/recycle-guard/SKILL.md` line 10: reworded to say no rate limit on
+  *browsing* available numbers, with an inline note that Verizon caps the separate act of
+  changing to a new number at three per day, and changed "cycle through" to "browse through" to
+  match the narrower claim. The paragraph's core point — that an attacker can cheaply check many
+  just-recycled numbers against reverse-lookup services before committing to acquire one — needed
+  no change, since browsing (the actually-unlimited step) is what that check depends on. The
+  skill's Steps, Report, and Boundaries needed no change — only the one grounding sentence's
+  rate-limit claim was imprecise. `python tools/validate.py` → `OK: 60 skills valid and
+  consistent with README.` (unchanged count — this round touched no other skill files).
+
+Follow-up for the next run: with `recycle-guard` checked off the due-dates list, `mention-guard`
+(re-audited 2026-12-18) ~2027-01-01 is next. After that: `prefetch-guard` (shipped 2026-12-19)
+due for its first re-audit ~2027-01-02, `pool-guard` (shipped 2026-12-20) due for its first
+re-audit ~2027-01-03, `payout-guard` (re-audited 2026-12-21) due ~2027-01-04, `disconnect-guard`
+(re-audited 2026-12-23) due ~2027-01-06, `lockscreen-guard` (re-audited 2026-12-24) due
+~2027-01-07, `elevate-guard` (re-audited 2026-12-25) due ~2027-01-08, `widget-guard` (shipped
+2026-12-26) due for its first re-audit ~2027-01-09, `digest-guard` (re-audited 2026-12-27) due
+for its next re-audit ~2027-01-10, `email-guard` (re-audited 2026-12-28) due for its next
+re-audit ~2027-01-11, `revoke-guard` (re-audited 2026-12-29) due for its next re-audit
+~2027-01-12, `subscription-guard` (re-audited 2026-12-30) due for its next re-audit ~2027-01-13.
+No unchecked new-skill candidates remain.
+
 ## Drift-audit: `subscription-guard` fact-check, due on schedule — found and fixed a mechanism-precision drift (2026-12-30)
 
 Git hygiene first: clone's `HEAD` was detached at `b1b1015` (2026-12-29's `revoke-guard` drift-audit
